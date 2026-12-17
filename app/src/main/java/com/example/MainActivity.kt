@@ -33,6 +33,7 @@ import com.example.ui.ledger.LedgerScreen
 import com.example.ui.ledger.LedgerViewModel
 import com.example.ui.theme.SnapLedgerTheme
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
@@ -70,8 +71,20 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AppContent(auth: FirebaseAuth = Firebase.auth) {
-    val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
+private fun AppContent() {
+    val context = LocalContext.current
+    val auth: FirebaseAuth? = remember(context) {
+        if (FirebaseApp.getApps(context).isNotEmpty()) {
+            runCatching { Firebase.auth }.getOrNull()
+        } else {
+            null
+        }
+    }
+    val currentUser by if (auth != null) {
+        auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
+    } else {
+        remember { mutableStateOf<FirebaseUser?>(null) }
+    }
     var isGuestMode by rememberSaveable { mutableStateOf(false) }
     val user = currentUser
 
