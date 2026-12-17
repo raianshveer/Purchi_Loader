@@ -1,5 +1,6 @@
 package com.example.ui.ledger
 
+import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -56,6 +57,7 @@ data class LedgerDashboardData(
 )
 
 class LedgerViewModel(
+    appContext: Context,
     private val repository: LedgerDataSource,
     private val currentUserId: String
 ) : ViewModel() {
@@ -72,7 +74,7 @@ class LedgerViewModel(
     private val _isSaving = MutableStateFlow(false)
     val isSaving: StateFlow<Boolean> = _isSaving.asStateFlow()
 
-    private val aiExtractor = PurchiAiExtractor()
+    private val aiExtractor = PurchiAiExtractor(appContext)
     private var aiJob: Job? = null
 
     private val _aiState = MutableStateFlow<AiExtractionState>(AiExtractionState.Idle)

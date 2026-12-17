@@ -143,7 +143,7 @@ private fun PurchiLoaderHome(
                     val db = FirebaseFirestore.getInstance(databaseId)
                     LedgerRepository(db)
                 }
-                LedgerViewModel(dataSource, sessionKey)
+                LedgerViewModel(app, dataSource, sessionKey)
             }
         }
     )

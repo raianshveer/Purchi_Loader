@@ -1,10 +1,12 @@
 package com.example.data
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Log
 import com.example.data.model.WeightUnit
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.QuotaExceededException
@@ -36,7 +38,9 @@ data class ExtractedPurchiData(
     val notes: String?
 )
 
-class PurchiAiExtractor {
+class PurchiAiExtractor(context: Context) {
+
+    private val appContext = context.applicationContext
 
     private val purchiSchema = Schema.obj(
         properties = mapOf(
@@ -117,34 +121,45 @@ class PurchiAiExtractor {
             scaledBitmap = loadScaledBitmap(localPhotoPath)
                 ?: return Result.failure(IllegalStateException("Could not open photo for reading."))
 
-            val prompt = content {
-                image(scaledBitmap)
-                text(
-                    "Extract name (2nd line / farmer name in party block), entryDate (YYYY-MM-DD, reference today is $todayIsoDate if year is omitted), " +
-                        "weight (the 5th / final net weight e.g. शुद्ध गन्ना क्विं.), weightUnit (default 'quintal' for क्विं./mandi slips), " +
-                        "rate (default 450 if rate on slip is blank or 0.00), and notes from this image."
-                )
-            }
-
-            val jsonString = runWithFallback { model ->
-                val buffer = StringBuilder()
-                model.generateContentStream(prompt).collect { chunk ->
-                    val delta = chunk.text
-                    if (!delta.isNullOrEmpty()) {
-                        buffer.append(delta)
+            if (FirebaseApp.getApps(appContext).isNotEmpty()) {
+                val aiResult = runCatching {
+                    val prompt = content {
+                        image(scaledBitmap)
+                        text(
+                            "Extract name (2nd line / farmer name in party block), entryDate (YYYY-MM-DD, reference today is $todayIsoDate if year is omitted), " +
+                                "weight (the 5th / final net weight e.g. शुद्ध गन्ना क्विं.), weightUnit (default 'quintal' for क्विं./mandi slips), " +
+                                "rate (default 450 if rate on slip is blank or 0.00), and notes from this image."
+                        )
                     }
+
+                    val jsonString = runWithFallback { model ->
+                        val buffer = StringBuilder()
+                        model.generateContentStream(prompt).collect { chunk ->
+                            val delta = chunk.text
+                            if (!delta.isNullOrEmpty()) {
+                                buffer.append(delta)
+                            }
+                        }
+                        buffer.toString()
+                    }
+
+                    if (jsonString.isBlank()) {
+                        throw IllegalStateException("AI returned an empty response.")
+                    }
+                    parseJsonResponse(jsonString)
                 }
-                buffer.toString()
+
+                aiResult.onSuccess { extracted ->
+                    return Result.success(extracted)
+                }.onFailure { err ->
+                    if (err is CancellationException) throw err
+                    Log.w(TAG, "Cloud AI extraction failed; falling back to on-device OCR", err)
+                }
             }
 
-            if (jsonString.isBlank()) {
-                return Result.failure(IllegalStateException("AI returned an empty response."))
-            }
-
-            val parsed = parseJsonResponse(jsonString)
-            Result.success(parsed)
+            OnDevicePurchiOcr.extractFromBitmap(scaledBitmap, todayIsoDate)
         } catch (e: TimeoutCancellationException) {
-            Log.e(TAG, "AI extraction timed out after fallback attempt", e)
+            Log.e(TAG, "AI extraction timed out", e)
             Result.failure(Exception("Reading photo timed out. Please try again."))
         } catch (e: CancellationException) {
             throw e
@@ -263,7 +278,7 @@ class PurchiAiExtractor {
         const val TAG = "PurchiAiExtractor"
         const val PRIMARY_TIMEOUT_MS = 25_000L
         const val FALLBACK_TIMEOUT_MS = 35_000L
-        const val MAX_AI_IMAGE_EDGE_PX = 1280
+        const val MAX_AI_IMAGE_EDGE_PX = 1600
         const val DEFAULT_PURCHI_RATE = 450.0
         val DATE_REGEX = Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
         val DMY_DATE_REGEX = Regex("^([0-9]{1,2})[-/]([0-9]{1,2})[-/]([0-9]{4})$")
