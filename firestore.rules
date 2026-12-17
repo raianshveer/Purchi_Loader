@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidLedgerEntry(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 120 &&
+             data.entryDate is string &&
+             data.entryDate.size() == 10 &&
+             data.entryDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+             data.weight is number &&
+             data.weight > 0 &&
+             data.weight <= 1000000 &&
+             data.weightUnit is string &&
+             data.weightUnit in ['kg', 'g', 'lb', 'ton', 'quintal'] &&
+             data.rate is number &&
+             data.rate >= 0 &&
+             data.rate <= 10000000 &&
+             data.totalAmount is number &&
+             data.totalAmount >= 0 &&
+             data.totalAmount <= 10000000000 &&
+             data.photoSource is string &&
+             data.photoSource in ['none', 'camera', 'gallery'] &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             (!('localPhotoPath' in data) || (data.localPhotoPath is string && data.localPhotoPath.size() <= 500)) &&
+             (!('photoThumbnailBase64' in data) || (data.photoThumbnailBase64 is string && data.photoThumbnailBase64.size() <= 350000)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/entries/{entryId} {
+      allow get: if isOwner(userId) && isValidId(entryId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(entryId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'entryDate', 'weight', 'weightUnit',
+                         'rate', 'totalAmount', 'photoSource', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'entryDate', 'weight', 'weightUnit',
+                         'rate', 'totalAmount', 'photoSource', 'notes',
+                         'localPhotoPath', 'photoThumbnailBase64', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidLedgerEntry(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(entryId) &&
+                       isValidLedgerEntry(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'entryDate', 'weight', 'weightUnit',
+                         'rate', 'totalAmount', 'photoSource', 'notes',
+                         'localPhotoPath', 'photoThumbnailBase64', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'entryDate', 'weight', 'weightUnit',
+                         'rate', 'totalAmount', 'photoSource', 'notes',
+                         'localPhotoPath', 'photoThumbnailBase64', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(entryId);
+    }
+  }
+}

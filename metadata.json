@@ -1,0 +1,6 @@
+{
+  "name": "Purchi Loader",
+  "description": "Purchi Loader: Capture or upload photos and record entries with name, date, weight, and rate.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

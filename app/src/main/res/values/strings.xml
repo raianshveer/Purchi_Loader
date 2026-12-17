@@ -1,0 +1,87 @@
+<resources>
+    <string name="app_name">Purchi Loader</string>
+    <string name="auth_headline">Snap, Weigh &amp; Record</string>
+    <string name="auth_subheadline">Capture a photo on the spot or upload from your gallery. Save Name, Date, Weight, and Rate in one clean ledger.</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_continue_guest">Continue as Guest</string>
+    <string name="auth_or_divider">or</string>
+    <string name="auth_hero_desc">Illustration of smartphone snapping a photo next to a scale and ledger cards</string>
+    <string name="auth_feature_camera">Instant camera capture or gallery upload</string>
+    <string name="auth_feature_fields">Track Name, Date, Weight, Rate &amp; Total</string>
+    <string name="auth_feature_sync">Use Guest mode on device or sync with Google</string>
+
+    <string name="ledger_title">Purchi Loader</string>
+    <string name="guest_mode_label">Guest Mode (Saved on device)</string>
+    <string name="switch_to_google">Switch to Google Sign-In</string>
+    <string name="exit_guest_mode">Exit Guest Mode</string>
+    <string name="search_placeholder">Search by name, date, or note…</string>
+    <string name="clear_search">Clear search</string>
+    <string name="toggle_search">Search entries</string>
+    <string name="sign_out">Sign out</string>
+    <string name="account_menu">Account options</string>
+    <string name="new_entry">Add Entry</string>
+
+    <string name="summary_entries_label">Entries</string>
+    <string name="summary_weight_label">Total Weight</string>
+    <string name="summary_value_label">Total Value</string>
+
+    <string name="filter_all">All</string>
+    <string name="sort_newest">Newest</string>
+    <string name="sort_oldest">Oldest</string>
+    <string name="sort_name">Name A–Z</string>
+    <string name="sort_total">Highest Total</string>
+
+    <string name="auto_save_from_photo">Auto-save entry after reading photo</string>
+    <string name="ai_reading_photo">Reading name, date, weight &amp; rate from photo…</string>
+    <string name="ai_filled_review">Details filled from photo. Please check missing fields and tap Save.</string>
+    <string name="ai_auto_saved_message">Entry read from photo and saved automatically!</string>
+    <string name="ai_read_again">Read from Photo</string>
+
+    <string name="empty_title">No entries yet</string>
+    <string name="empty_subtitle">Tap Add Entry below to snap a photo or upload one from your gallery with Name, Date, Weight, and Rate.</string>
+    <string name="empty_filtered_title">No matching entries</string>
+    <string name="empty_filtered_subtitle">Try clearing your search or changing the unit filter.</string>
+    <string name="empty_illustration_desc">Open ledger book beside a camera lens and weight</string>
+
+    <string name="add_entry_title">New Entry</string>
+    <string name="edit_entry_title">Edit Entry</string>
+    <string name="back_action">Go back</string>
+    <string name="photo_section_title">Photo</string>
+    <string name="take_photo">Take Photo</string>
+    <string name="upload_photo">Upload Photo</string>
+    <string name="remove_photo">Remove photo</string>
+    <string name="photo_placeholder_hint">Capture a live photo with your camera or upload one from your gallery</string>
+    <string name="entry_photo_desc">Entry photo</string>
+    <string name="source_camera">Camera</string>
+    <string name="source_gallery">Gallery</string>
+
+    <string name="field_name_label">Name *</string>
+    <string name="field_name_placeholder">e.g. Wheat Batch A / Ramesh</string>
+    <string name="field_date_label">Date *</string>
+    <string name="field_weight_label">Weight *</string>
+    <string name="field_unit_label">Unit</string>
+    <string name="field_rate_label">Rate *</string>
+    <string name="field_notes_label">Notes (optional)</string>
+    <string name="field_notes_placeholder">Slip number, quality, or extra details</string>
+    <string name="calculated_total_label">Calculated Total (Weight × Rate)</string>
+
+    <string name="save_entry">Save Entry</string>
+    <string name="update_entry">Update Entry</string>
+    <string name="delete_entry">Delete Entry</string>
+    <string name="edit_entry">Edit</string>
+    <string name="close_dialog">Close</string>
+    <string name="cancel">Cancel</string>
+    <string name="confirm">Confirm</string>
+    <string name="delete_confirm_title">Delete this entry?</string>
+    <string name="delete_confirm_message">This will permanently remove the entry and its photo from your ledger.</string>
+
+    <string name="camera_permission_denied">Camera permission is needed to take a photo right now. You can still upload a photo from your gallery.</string>
+    <string name="photo_processing_error">Could not read the selected photo. Please try another image.</string>
+    <string name="validation_name_required">Please enter a name (1–120 characters).</string>
+    <string name="validation_weight_invalid">Please enter a valid weight greater than 0.</string>
+    <string name="validation_rate_invalid">Please enter a valid rate (0 or higher).</string>
+    <string name="entry_saved_message">Entry saved</string>
+    <string name="entry_updated_message">Entry updated</string>
+    <string name="entry_deleted_message">Entry deleted</string>
+    <string name="error_generic_load">Unable to load entries right now.</string>
+</resources>

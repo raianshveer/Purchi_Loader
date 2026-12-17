@@ -1,0 +1,85 @@
+{
+  "entities": {
+    "LedgerEntry": {
+      "title": "LedgerEntry",
+      "description": "A user-owned item record containing a photo, name, entry date, weight, rate, computed total amount, and optional notes.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Item or party name (1 to 120 characters)."
+        },
+        "entryDate": {
+          "type": "string",
+          "description": "ISO calendar date YYYY-MM-DD."
+        },
+        "weight": {
+          "type": "number",
+          "description": "Positive numeric weight value."
+        },
+        "weightUnit": {
+          "type": "string",
+          "enum": ["kg", "g", "lb", "ton", "quintal"],
+          "description": "Unit of weight measurement."
+        },
+        "rate": {
+          "type": "number",
+          "description": "Non-negative rate per weight unit."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Calculated amount (weight * rate)."
+        },
+        "photoSource": {
+          "type": "string",
+          "enum": ["none", "camera", "gallery"],
+          "description": "Origin of the attached image."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional notes up to 500 characters."
+        },
+        "localPhotoPath": {
+          "type": "string",
+          "description": "Optional on-device private storage path for full-resolution photo."
+        },
+        "photoThumbnailBase64": {
+          "type": "string",
+          "description": "Optional compressed JPEG thumbnail encoded as Base64 for cross-device sync."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned last update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "entryDate",
+        "weight",
+        "weightUnit",
+        "rate",
+        "totalAmount",
+        "photoSource",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/entries/{entryId}": {
+      "schema": { "$ref": "#/entities/LedgerEntry" },
+      "description": "User-scoped ledger entries with photo, name, date, weight, and rate."
+    }
+  }
+}
