@@ -130,10 +130,10 @@ fun EntryEditorScreen(
         mutableStateOf(existingEntry?.weight?.let { cleanNumberInput(it) } ?: "")
     }
     var selectedUnit by remember(existingEntry?.id) {
-        mutableStateOf(existingEntry?.resolvedUnit ?: WeightUnit.KG)
+        mutableStateOf(existingEntry?.resolvedUnit ?: WeightUnit.QUINTAL)
     }
     var rateText by remember(existingEntry?.id) {
-        mutableStateOf(existingEntry?.rate?.let { cleanNumberInput(it) } ?: "")
+        mutableStateOf(existingEntry?.rate?.let { cleanNumberInput(it) } ?: "450")
     }
     var notes by remember(existingEntry?.id) { mutableStateOf(existingEntry?.notes ?: "") }
 

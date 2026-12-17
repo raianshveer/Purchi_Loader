@@ -70,10 +70,16 @@ class PurchiAiExtractor {
 
     private val sharedSystemInstruction = content {
         text(
-            "You extract structured ledger entry details from photos of handwritten or printed slips (purchi), receipts, weighing tickets, or goods. " +
-                "Read any visible text in English, Hindi, or Hinglish carefully. " +
-                "Map party/item/goods name to `name`, calendar date to `entryDate` (YYYY-MM-DD), numeric weight to `weight`, unit to `weightUnit` (kg, g, lb, ton, or quintal), price/rate per unit to `rate`, and extra slip details to `notes`. " +
-                "Never guess or invent numbers that are not in the image; return null for any field not visible."
+            "You extract structured ledger entry details from photos of Indian agricultural/sugar-mill slips (ganna purchi), mandi receipts, weighing tickets, or goods. " +
+                "Read any visible text in English, Hindi, or Hinglish carefully, ignoring any temporary overlay annotations. " +
+                "CRITICAL RULES FOR INDIAN SUGAR-MILL / MANDI PURCHIS (e.g. Bajaj Hindusthan Sugar Limited or similar mill gate slips, where dot-matrix printing may be vertically shifted by one line relative to pre-printed Hindi labels): " +
+                "1. `name`: Extract the Farmer / Party Name (`कृषक का नाम` / Customer Name). In the middle farmer-details block, the printed lines appear in order: (1st) Farmer Code like `10514/124 ...`, (2nd) Farmer Name like `KULVENDRA KAUR`, (3rd) Father/Husband Name (`पुत्र श्री`), (4th) Village (`ग्राम`), (5th) Bank, (6th) Account No. Always pick the 2nd printed value (the Farmer Name), NEVER the sugar mill header, farmer code, father name, village, or bank name. " +
+                "2. `entryDate`: Look for `सप्लाई तिथि` (Supply Date) or `दिनांक एवं पाली` (Date & Shift, stripping any trailing shift letter like A/B/C from `06-12-2026B`). Convert DD-MM-YYYY or DD/MM/YYYY strictly to `YYYY-MM-DD`. " +
+                "3. `weight`: In the lower-left weight table, there are up to 5 stacked weights: (1) भरी गाड़ी क्विं. (Gross), (2) खाली गाड़ी क्विं. (Tare), (3) गन्ना मय जूना क्विं., (4) जूना क्विं. (Deduction), (5) शुद्ध गन्ना क्विं. (Net cane weight, e.g. 69.60). Always extract the 5th / final Net Weight (`शुद्ध गन्ना क्विं.`), NEVER the gross/tare/intermediate values. " +
+                "4. `weightUnit`: On Indian sugar-mill/mandi slips (`क्विं.` / `क्विंटल` / `Quintal`), ALWAYS use `quintal`. Only use `kg`, `g`, `lb`, or `ton` if the slip explicitly measures in those units. " +
+                "5. `rate`: Extract a non-zero rate per unit (`भाव / दर` or `गन्ने की न्यूनतम निर्धारित दर` or handwritten rate) if explicitly greater than 0. If rate is missing, blank, or printed as `0` / `0.00`, return `450`. " +
+                "6. `notes`: Short extra details like mill unit/village/token/trolley number (max 200 chars), or null. " +
+                "Never guess or invent name, date, or weight if not visible in the image."
         )
     }
 
@@ -114,7 +120,9 @@ class PurchiAiExtractor {
             val prompt = content {
                 image(scaledBitmap)
                 text(
-                    "Extract name, entryDate (YYYY-MM-DD, reference today is $todayIsoDate if year is omitted), weight, weightUnit, rate, and notes from this image."
+                    "Extract name (2nd line / farmer name in party block), entryDate (YYYY-MM-DD, reference today is $todayIsoDate if year is omitted), " +
+                        "weight (the 5th / final net weight e.g. शुद्ध गन्ना क्विं.), weightUnit (default 'quintal' for क्विं./mandi slips), " +
+                        "rate (default 450 if rate on slip is blank or 0.00), and notes from this image."
                 )
             }
 
@@ -182,31 +190,42 @@ class PurchiAiExtractor {
         return false
     }
 
-    private fun parseJsonResponse(jsonString: String): ExtractedPurchiData {
+    internal fun parseJsonResponse(jsonString: String): ExtractedPurchiData {
         val json = JSONObject(jsonString)
         val rawName = json.optStringOrNull("name")?.take(120)
-        val rawDate = json.optStringOrNull("entryDate")?.takeIf { DATE_REGEX.matches(it) }
+        val rawDate = normalizeDate(json.optStringOrNull("entryDate"))
         val rawWeight = if (json.has("weight") && !json.isNull("weight")) {
             json.optDouble("weight").takeIf { !it.isNaN() && it > 0.0 && it <= 1_000_000.0 }
         } else {
             null
         }
-        val rawRate = if (json.has("rate") && !json.isNull("rate")) {
-            json.optDouble("rate").takeIf { !it.isNaN() && it >= 0.0 && it <= 10_000_000.0 }
+        val parsedRate = if (json.has("rate") && !json.isNull("rate")) {
+            json.optDouble("rate").takeIf { !it.isNaN() && it > 0.0 && it <= 10_000_000.0 }
         } else {
             null
         }
-        val rawUnit = normalizeUnit(json.optStringOrNull("weightUnit"))
+        val resolvedRate = parsedRate ?: DEFAULT_PURCHI_RATE
+        val resolvedUnit = normalizeUnit(json.optStringOrNull("weightUnit")) ?: WeightUnit.QUINTAL
         val rawNotes = json.optStringOrNull("notes")?.take(500)
 
         return ExtractedPurchiData(
             name = rawName,
             entryDate = rawDate,
             weight = rawWeight,
-            weightUnit = rawUnit,
-            rate = rawRate,
+            weightUnit = resolvedUnit,
+            rate = resolvedRate,
             notes = rawNotes
         )
+    }
+
+    private fun normalizeDate(raw: String?): String? {
+        val cleaned = raw?.trim()?.replace(TRAILING_SHIFT_SUFFIX_REGEX, "")?.trim() ?: return null
+        if (DATE_REGEX.matches(cleaned)) return cleaned
+        val dmyMatch = DMY_DATE_REGEX.matchEntire(cleaned) ?: return null
+        val day = dmyMatch.groupValues[1].padStart(2, '0')
+        val month = dmyMatch.groupValues[2].padStart(2, '0')
+        val year = dmyMatch.groupValues[3]
+        return "$year-$month-$day"
     }
 
     private fun normalizeUnit(raw: String?): WeightUnit? {
@@ -245,7 +264,10 @@ class PurchiAiExtractor {
         const val PRIMARY_TIMEOUT_MS = 25_000L
         const val FALLBACK_TIMEOUT_MS = 35_000L
         const val MAX_AI_IMAGE_EDGE_PX = 1280
+        const val DEFAULT_PURCHI_RATE = 450.0
         val DATE_REGEX = Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+        val DMY_DATE_REGEX = Regex("^([0-9]{1,2})[-/]([0-9]{1,2})[-/]([0-9]{4})$")
+        val TRAILING_SHIFT_SUFFIX_REGEX = Regex("[A-Za-z]+$")
         val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
         val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
         val TRANSIENT_SERVER_ERROR_PHRASES = listOf(

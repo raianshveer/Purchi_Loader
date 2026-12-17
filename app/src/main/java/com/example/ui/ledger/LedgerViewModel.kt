@@ -221,7 +221,7 @@ class LedgerViewModel(
             return LedgerSummary(
                 totalEntries = 0,
                 totalValue = 0.0,
-                weightSummaryText = "0 kg"
+                weightSummaryText = "0 quintal"
             )
         }
         val totalValue = entries.sumOf { it.totalAmount }
